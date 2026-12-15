@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+Import/
+App/
+*.tmp
+*.db-*
+*.user
