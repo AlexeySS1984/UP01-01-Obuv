@@ -20,7 +20,7 @@ public partial class Shop : Window
     readonly TextBox login = new();
     readonly PasswordBox password = new();
     readonly TextBlock notice = Label("");
-    StackPanel activeBar;
+    Panel activeBar;
     DockPanel activePage;
     readonly StackPanel rows = new();
     readonly TextBox search = new(){Width=210};
@@ -35,7 +35,7 @@ public partial class Shop : Window
     [STAThread]
     public static void Main(string[] args)
     {
-        var app = new Application();
+        var app = new Application{ShutdownMode=ShutdownMode.OnMainWindowClose};
         var shop = new Shop();
         if (args.Length==2 && args[0]=="--check")
             shop.Loaded += async (_,_) => await shop.Check(args[1]);
@@ -176,8 +176,9 @@ public partial class Shop : Window
         sort.Items.Add("По умолчанию");
         sort.Items.Add("Сначала дешевле");
         sort.Items.Add("Сначала дороже");
-        sort.Items.Add("Сначала без остатка");
+        sort.Items.Add("Остаток ↑");
         sort.Items.Add("Сначала со скидкой");
+        sort.Items.Add("Остаток ↓");
         sort.SelectedIndex = 0;
         supplier.Items.Add("Все поставщики");
         supplier.SelectedIndex = 0;
@@ -212,7 +213,7 @@ public partial class Shop : Window
         Detach();
         string heading = orders?"Заказы":"Каталог обуви";
         Title = "ООО «Обувь»  •  "+heading;
-        var page = new DockPanel();
+        var page = new DockPanel{Background=Brushes.White};
         var header = new DockPanel{Background=Brushes.Chartreuse,LastChildFill=false};
         header.Children.Add(Picture("Icon.png",65));
         header.Children.Add(Label(heading,27,true));
@@ -226,10 +227,10 @@ public partial class Shop : Window
         if (role!="Гость") account.Children.Add(Label(role.StartsWith("Автор")?"Клиент":role,15));
         Right(account);
         Right(ActionButton("Выйти",Start));
-        if (staff) Right(ActionButton(orders?"Каталог":"Заказы",()=>ShowPage(!orders),true));
+        if (staff) Right(ActionButton(orders?"Назад":"Заказы",()=>ShowPage(!orders),true));
         DockPanel.SetDock(header,Dock.Top);
         page.Children.Add(header);
-        var bar = new StackPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(12,8,12,8)};
+        var bar = new WrapPanel{Orientation=Orientation.Horizontal,Margin=new Thickness(12,8,12,8)};
         DockPanel.SetDock(bar,Dock.Top);
         page.Children.Add(bar);
         if (staff && !orders)
@@ -239,6 +240,8 @@ public partial class Shop : Window
             bar.Children.Add(supplier);
             bar.Children.Add(sort);
         }
+        if (Admin)
+            bar.Children.Add(ActionButton(orders?"Добавить заказ":"Добавить товар",()=>Edit(orders,null),true));
         bar.Children.Add(count);
         page.Children.Add(scroll);
         Content = page;
@@ -263,12 +266,21 @@ public partial class Shop : Window
                     JOIN Statuses s ON s.Id=o.StatusId ORDER BY o.Id");
                 foreach (DataRow r in result.Rows)
                 {
-                    var card = new StackPanel();
-                    string date = r.IsNull("OrderedOn")?"дата требует уточнения":r["OrderedOn"].ToString();
-                    card.Children.Add(Label($"Заказ № {r["Id"]}    •    {r["Status"]}    •    {r["FullName"]}",21,true));
-                    card.Children.Add(Label($"{r["Items"]}       Код получения  {r["PickupCode"]}"));
-                    card.Children.Add(Label($"Оформление  {date}      Доставка  {r["DeliveryOn"]}      {r["Address"]}"));
-                    Frame(card,Brushes.White);
+                    var card = new DockPanel();
+                    string date = r.IsNull("OrderedOn")?"требует уточнения":DateTime.Parse(r["OrderedOn"].ToString()).ToString("dd.MM.yyyy");
+                    var right = new StackPanel{VerticalAlignment=VerticalAlignment.Center,Width=166};
+                    right.Children.Add(Label("Дата выдачи"));
+                    right.Children.Add(Label(DateTime.Parse(r["DeliveryOn"].ToString()).ToString("dd.MM.yyyy"),22,true));
+                    var box = new Border{Child=right,Padding=new Thickness(12,0,0,0),BorderBrush=Ink,BorderThickness=new Thickness(1,0,0,0)};
+                    DockPanel.SetDock(box,Dock.Right);
+                    card.Children.Add(box);
+                    var details = new StackPanel();
+                    details.Children.Add(Label($"Заказ № {r["Id"]}    /    {r["Items"]}",21,true));
+                    details.Children.Add(Label($"Статус   {r["Status"]}       •       {r["FullName"]}       •       Код   {r["PickupCode"]}"));
+                    details.Children.Add(Label($"Пункт выдачи   {r["Address"]}"));
+                    details.Children.Add(Label($"Дата заказа   {date}"));
+                    card.Children.Add(details);
+                    Frame(card,r,true,Brushes.White);
                 }
                 count.Text = $"Заказов   {rows.Children.Count}";
                 return;
@@ -276,11 +288,12 @@ public partial class Shop : Window
             var data = Query("SELECT * FROM Catalog ORDER BY Article");
             var list = data.AsEnumerable().Where(r=>!staff ||
                 ((supplier.SelectedIndex<=0 || Equals(r["Supplier"],supplier.SelectedItem)) &&
-                string.Join(" ",r.ItemArray).Contains(search.Text.Trim(),StringComparison.CurrentCultureIgnoreCase)));
+                search.Text.Split((char[])null,StringSplitOptions.RemoveEmptyEntries).All(term =>
+                    string.Join(" ",r.ItemArray).Contains(term,StringComparison.CurrentCultureIgnoreCase))));
             decimal Price(DataRow r) => (long)r["PriceKopecks"]*(100-(long)r["Discount"])/10000m;
             if (staff) list = sort.SelectedIndex switch {
                 1=>list.OrderBy(Price),2=>list.OrderByDescending(Price),
-                3=>list.OrderBy(r=>r["Total"]),4=>list.OrderByDescending(r=>r["Discount"]),_=>list};
+                3=>list.OrderBy(r=>r["Total"]),4=>list.OrderByDescending(r=>r["Discount"]),5=>list.OrderByDescending(r=>r["Total"]),_=>list};
             foreach (var r in list)
             {
                 var card = new DockPanel();
@@ -310,7 +323,7 @@ public partial class Shop : Window
                 prices.Children.Add(final);
                 info.Children.Add(prices);
                 card.Children.Add(info);
-                Frame(card,available==0?Brushes.LightBlue:discount>15?Brushes.SeaGreen:Brushes.White);
+                Frame(card,r,false,available==0?Brushes.LightBlue:discount>15?Brushes.SeaGreen:Brushes.White);
             }
             count.Text = $"Показано   {rows.Children.Count} из {data.Rows.Count}";
             if (rows.Children.Count==0) rows.Children.Add(Label("Товары не найдены. Измените условия поиска."));
@@ -323,11 +336,19 @@ public partial class Shop : Window
         }
     }
 
-    void Frame(Panel card,Brush background)
+    void Frame(Panel card,DataRow row,bool order,Brush background)
     {
         if (background==Brushes.SeaGreen) TextElement.SetForeground(card,Brushes.White);
+        if (Admin)
+        {
+            card.Background = background;
+            card.Cursor = System.Windows.Input.Cursors.Hand;
+            card.ToolTip = "Открыть для редактирования или удаления";
+            card.MouseLeftButtonUp += (_,_) => Edit(order,row);
+        }
         rows.Children.Add(new Border{Child=card,Background=background,BorderBrush=Brushes.LightGray,
             BorderThickness=new Thickness(1),Margin=new Thickness(14,3,14,5),Padding=new Thickness(12,8,12,8)});
     }
 }
+
 

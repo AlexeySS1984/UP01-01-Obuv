@@ -1,0 +1,57 @@
+Invalid login OK
+Guest OK
+94d5ous@gmail.com OK
+Combined search and descending stock OK
+Existing order lines loaded OK
+Negative price rejected OK
+Product added OK
+Photo bounds OK
+Replaced photo and price OK
+Zero quantity rejected OK
+Library integrated OK
+Order added OK
+Referenced product protected OK
+Order updated OK
+Order deleted OK
+Product deleted and links valid OK
+Discount OK
+Search by article OK
+Logout OK
+uth4iz@mail.com OK
+Discount OK
+Search by article OK
+Logout OK
+yzls62@outlook.com OK
+Discount OK
+Search by article OK
+Logout OK
+1diph5e@tutanota.com OK
+Manager read only OK
+Zero stock OK
+Orders OK
+Supplier OK
+Empty search OK
+Logout OK
+tjde7c@yahoo.com OK
+Manager read only OK
+Zero stock OK
+Orders OK
+Supplier OK
+Empty search OK
+Logout OK
+wpmrc3do@tutanota.com OK
+Manager read only OK
+Zero stock OK
+Orders OK
+Supplier OK
+Empty search OK
+Logout OK
+5d4zbu@tutanota.com OK
+Logout OK
+ptec8ym@yahoo.com OK
+Logout OK
+1qz4kw@mail.com OK
+Logout OK
+4np6se@mail.com OK
+Logout OK
+PASS

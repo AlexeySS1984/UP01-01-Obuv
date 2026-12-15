@@ -7,9 +7,12 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="System.Memory" Version="4.5.4"/>
+    <ProjectReference Include="../WSUniversalLib/WSUniversalLib.csproj"/>
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.5"/>
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.11"/>
     <Content Include="../Images/*" Link="Images/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"/><Content Include="../Obuv.db" Link="Obuv.db" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
 </Project>
+
 
