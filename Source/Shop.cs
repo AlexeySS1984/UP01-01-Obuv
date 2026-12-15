@@ -275,7 +275,10 @@ public partial class Shop : Window
                     DockPanel.SetDock(box,Dock.Right);
                     card.Children.Add(box);
                     var details = new StackPanel();
-                    details.Children.Add(Label($"Заказ № {r["Id"]}    /    {r["Items"]}",21,true));
+                    if (Admin)
+                        details.Children.Add(Label($"Заказ № {r["Id"]}    /    {r["Items"]}",21,true));
+                    else
+                        details.Children.Add(Label(r["Items"].ToString(),21,true));
                     details.Children.Add(Label($"Статус   {r["Status"]}       •       {r["FullName"]}       •       Код   {r["PickupCode"]}"));
                     details.Children.Add(Label($"Пункт выдачи   {r["Address"]}"));
                     details.Children.Add(Label($"Дата заказа   {date}"));
